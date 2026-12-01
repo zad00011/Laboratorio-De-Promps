@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Laboratorio de Prompts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: encabezado, formulario por secciones numeradas, dos paneles de resultado (prompt principal y auditoria). */
+:root {
+  --bg:#F3F5F3; --surface:#FFFFFF; --ink:#15201E; --muted:#586664; --line:#D8DFDC;
+  --accent:#0D7A65; --accent-ink:#FFFFFF; --warn:#A8680F; --soft:#E8EFEC;
+  --font-sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F1514; --surface:#172120; --ink:#E7EEEB; --muted:#96A4A1; --line:#2B3937;
+  --accent:#3CC4A5; --accent-ink:#07211B; --warn:#E3B24C; --soft:#1F2C2A; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0F1514; --surface:#172120; --ink:#E7EEEB; --muted:#96A4A1; --line:#2B3937;
+  --accent:#3CC4A5; --accent-ink:#07211B; --warn:#E3B24C; --soft:#1F2C2A; color-scheme:dark;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-sans);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 56px}
+.wrap{max-width:900px;margin:0 auto;display:grid;gap:18px}
+h1{font-size:clamp(26px,6vw,34px);line-height:1.1;margin:0;font-weight:600;letter-spacing:-.01em;text-wrap:balance}
+h2{font-size:17px;margin:0;font-weight:600}
+p{margin:0}.muted{color:var(--muted)}
+.eyebrow{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;min-width:0}
+.sec{display:grid;gap:12px}
+.sec h2 span{font-family:var(--font-mono);color:var(--accent);margin-right:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+label.f{display:grid;gap:4px;font-size:12px;font-weight:600;color:var(--muted)}
+input[type=text],input[type=number],select,textarea{font:inherit;font-size:15px;font-weight:400;color:var(--ink);background:var(--bg);
+  border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;min-width:0}
+textarea{min-height:92px;resize:vertical}
+.seg{display:flex;gap:0;border:1px solid var(--accent);border-radius:8px;overflow:hidden;width:max-content;max-width:100%}
+.seg button{font:inherit;font-weight:600;font-size:14px;padding:9px 16px;border:0;background:transparent;color:var(--accent);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+.checks{display:grid;gap:8px}
+.checks label{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+.checks input{margin-top:4px;accent-color:var(--accent)}
+.btn{font:inherit;font-weight:600;font-size:14px;cursor:pointer;border-radius:8px;padding:9px 14px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:transparent;color:var(--accent)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.warn{border-left:4px solid var(--warn);background:var(--soft);padding:10px 12px;border-radius:8px;font-size:14px}
+.out{display:grid;gap:10px}
+.out header{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}
+pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--font-mono);font-size:13px;line-height:1.55;background:var(--bg);
+  border:1px solid var(--line);border-radius:8px;padding:12px;max-height:420px;overflow:auto}
+.hide{display:none}
+footer{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+
+
+<div class="wrap">
+<header style="display:grid;gap:8px">
+  <div class="eyebrow">MQL5 · MQL4 · Pine Script</div>
+  <h1>Laboratorio de Prompts</h1>
+  <p class="muted">Llena el formulario y obtén un prompt listo para pegar en Claude, y un segundo prompt para auditar el código que te devuelva. Funciona en tu navegador; no se envía nada a ningún servidor.</p>
+</header>
+
+<section class="card sec">
+  <div class="row" style="justify-content:space-between">
+    <h2><span>01</span>¿Qué quieres crear?</h2>
+    <button class="btn ghost" id="ejemplo" type="button">Cargar ejemplo (Stoch + EMA200)</button>
+  </div>
+  <div class="seg" role="group" aria-label="Tipo"><button type="button" id="tEA" aria-pressed="true">Robot (EA)</button><button type="button" id="tInd" aria-pressed="false">Indicador</button></div>
+  <div class="grid">
+    <label class="f">Plataforma y lenguaje
+      <select id="plat"><option>MetaTrader 5 (MQL5)</option><option>MetaTrader 4 (MQL4)</option><option>TradingView (Pine Script v6)</option></select></label>
+    <label class="f">Instrumento<input type="text" id="sym" placeholder="Ej: GOLD (XAUUSD), EURUSD"></label>
+    <label class="f">Temporalidad
+      <select id="tf"><option>M1</option><option>M5</option><option selected>M15</option><option>M30</option><option>H1</option><option>H4</option><option>D1</option><option>Configurable</option></select></label>
+  </div>
+</section>
+
+<section class="card sec">
+  <h2><span>02</span>Estrategia</h2>
+  <div class="grid">
+    <label class="f">Tipo
+      <select id="stype"><option>Seguimiento de tendencia</option><option>Reversión a la media</option><option>Ruptura (breakout)</option><option>Scalping</option><option>Swing</option><option>Momentum</option><option>Grid / martingala (riesgo alto)</option></select></label>
+    <label class="f">Indicadores a usar<input type="text" id="inds" placeholder="Ej: Estocástico 14,3,3, EMA 200, ATR 14"></label>
+  </div>
+  <label class="f">Describe la estrategia con tus palabras
+    <textarea id="desc" placeholder="Cuándo entra en compra, cuándo en venta, cuándo sale. Mientras más claro, mejor el resultado."></textarea></label>
+</section>
+
+<section class="card sec" id="secEA">
+  <h2><span>03</span>Entradas, stop y tamaño</h2>
+  <div class="grid">
+    <label class="f">Tipo de entrada
+      <select id="entry"><option>A mercado</option><option>Límite (en retroceso)</option><option>Stop (tras ruptura)</option></select></label>
+    <label class="f">Stop loss
+      <select id="sl"><option>Basado en ATR</option><option>Pips fijos</option><option>Estructura (swing)</option><option>Porcentaje del precio</option></select></label>
+    <label class="f">Tamaño de posición
+      <select id="size"><option>Riesgo % por operación</option><option>Lote fijo</option><option>% del balance</option></select></label>
+    <label class="f">Valor del tamaño<input type="text" id="sizeVal" placeholder="Ej: lote 0.01 o 1% de riesgo"></label>
+    <label class="f">Cuenta (USD)<input type="number" id="acct" min="1" placeholder="Ej: 100"></label>
+    <label class="f">Máx. posiciones abiertas<input type="number" id="maxpos" min="1" value="1"></label>
+  </div>
+  <label class="f">Take profit y salidas
+    <textarea id="tp" placeholder="Ej: salida a 2R, breakeven a 1R, trailing por ATR después de 1.5R, salida por tiempo."></textarea></label>
+</section>
+
+<section class="card sec">
+  <h2><span id="n4">04</span>Filtros y extras</h2>
+  <label class="f">Filtros (horario, spread, noticias, tendencia…)
+    <input type="text" id="filt" placeholder="Ej: operar solo 08:00-20:00, filtro EMA 200, spread máximo"></label>
+  <div class="checks" id="safe">
+    <label><input type="checkbox" value="Límite de pérdida diaria que detenga al robot" checked> Límite de pérdida diaria</label>
+    <label><input type="checkbox" value="Número magic único y filtro por símbolo para no tocar otras operaciones" checked> Magic number único</label>
+    <label><input type="checkbox" value="Validar el volumen mínimo, máximo y el paso del lote del símbolo, y la margen libre antes de abrir" checked> Validar lote y margen antes de abrir</label>
+    <label><input type="checkbox" value="Manejar errores de las órdenes (requotes, stops demasiado cerca) con reintentos limitados y registro en el Journal" checked> Manejo de errores y registro</label>
+    <label><input type="checkbox" value="Lógica de nueva barra para que las señales se evalúen una sola vez por vela cerrada"> Evaluar solo en vela cerrada</label>
+    <label><input type="checkbox" value="Panel en el gráfico con estado, operaciones abiertas y resultado del día"> Panel informativo en el gráfico</label>
+    <label><input type="checkbox" value="Parámetros de entrada (inputs) agrupados y comentados en español"> Inputs agrupados y comentados</label>
+  </div>
+</section>
+
+<div class="warn">Seguridad: ningún prompt garantiza un robot rentable. Prueba siempre en cuenta demo y en el probador de estrategias antes de usar dinero real. Esto no es asesoría financiera.</div>
+
+<section class="card out">
+  <header><h2>Prompt principal</h2><div class="row"><button class="btn" id="c1" type="button">Copiar</button></div></header>
+  <p class="muted">Pégalo en una conversación nueva con Claude. Pídele el código completo en un solo archivo.</p>
+  <pre id="p1" tabindex="0"></pre>
+</section>
+
+<section class="card out">
+  <header><h2>Prompt de auditoría</h2><div class="row"><button class="btn" id="c2" type="button">Copiar</button></div></header>
+  <p class="muted">Cuando Claude te dé el código, abre otra conversación, pega este prompt y debajo el código para que lo revise antes de usarlo.</p>
+  <pre id="p2" tabindex="0"></pre>
+</section>
+
+<footer>El código que genera una IA es un punto de partida educativo. Compílalo, pruébalo en demo y revisa cada regla antes de operar con dinero real.</footer>
+</div>
+
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var isEA=true;
+  function v(id){return ($(id).value||"").trim()}
+  function setType(ea){
+    isEA=ea;$("tEA").setAttribute("aria-pressed",ea);$("tInd").setAttribute("aria-pressed",!ea);
+    $("secEA").classList.toggle("hide",!ea);
+    build();
+  }
+  function build(){
+    var plat=v("plat"),lang=plat.indexOf("Pine")>-1?"Pine Script v6":plat.indexOf("MQL4")>-1?"MQL4":"MQL5";
+    var what=isEA?"un robot de trading (Expert Advisor)":"un indicador";
+    var L=[];
+    L.push("Actúa como desarrollador senior de "+lang+" y revisor de riesgo. Quiero "+what+" para "+plat+".");
+    L.push("");L.push("DATOS");
+    L.push("- Instrumento: "+(v("sym")||"configurable por el usuario")+" | Temporalidad: "+v("tf"));
+    L.push("- Tipo de estrategia: "+v("stype"));
+    if(v("inds"))L.push("- Indicadores: "+v("inds"));
+    L.push("");L.push("DESCRIPCIÓN DE LA ESTRATEGIA");
+    L.push(v("desc")||"(El usuario no la describió. Pregúntame lo que falte antes de escribir código.)");
+    if(isEA){
+      L.push("");L.push("EJECUCIÓN Y RIESGO");
+      L.push("- Entrada: "+v("entry"));
+      L.push("- Stop loss: "+v("sl"));
+      L.push("- Tamaño: "+v("size")+(v("sizeVal")?" ("+v("sizeVal")+")":""));
+      if(v("acct"))L.push("- Cuenta pequeña de "+v("acct")+" USD: el código debe comprobar que el lote mínimo del broker no supere el riesgo permitido y no abrir si lo supera.");
+      L.push("- Máximo de posiciones abiertas a la vez: "+(v("maxpos")||1));
+      if(v("tp"))L.push("- Take profit y salidas: "+v("tp"));
+    }
+    if(v("filt")){L.push("");L.push("FILTROS");L.push(v("filt"));}
+    var s=[].slice.call(document.querySelectorAll("#safe input:checked")).map(function(c){return c.value});
+    if(s.length){L.push("");L.push("REQUISITOS DE SEGURIDAD Y CALIDAD");s.forEach(function(x){L.push("- "+x)});}
+    L.push("");L.push("REGLAS PARA TU RESPUESTA");
+    L.push("1. Entrégame el código completo en un solo archivo, sin trozos omitidos y sin texto de relleno dentro del código.");
+    L.push("2. Antes del código, resume en 5 líneas cómo interpretaste las reglas y lista las suposiciones que hiciste.");
+    L.push("3. Si algo es ambiguo, haz como máximo 3 preguntas cortas antes de programar.");
+    L.push("4. No uses martingala ni promedios de pérdida salvo que lo haya pedido de forma explícita.");
+    L.push("5. Evita el repintado: usa solo datos de velas cerradas para las señales.");
+    L.push("6. Después del código, dame una lista de pasos para compilarlo y probarlo en demo, y un plan de validación (periodo, modelo de ticks, qué métricas revisar).");
+    L.push("7. Sé honesto: indica los límites del código y qué escenarios podrían hacerlo perder dinero. No prometas rentabilidad.");
+    $("p1").textContent=L.join("\n");
+
+    var A=[];
+    A.push("Actúa como auditor forense de código de trading en "+lang+". Voy a pegar debajo un código generado por IA. No lo reescribas todavía: audítalo.");
+    A.push("");A.push("Revisa y responde en este orden:");
+    A.push("1. Errores de compilación o de sintaxis probables, y funciones o parámetros inexistentes.");
+    A.push("2. Diferencias entre la estrategia pedida y lo que el código realmente hace, regla por regla.");
+    A.push("3. Repintado o mirada al futuro (uso de la vela en formación, índices incorrectos de buffers).");
+    A.push("4. Riesgo: cálculo del lote, stop loss siempre presente, manejo del lote mínimo, margen, límite diario, posible martingala o apilado de operaciones.");
+    A.push("5. Manejo de errores de órdenes, spreads altos, desconexiones y reinicios (el robot debe retomar sus operaciones por magic number).");
+    A.push("6. Fugas de recursos (handles de indicadores sin liberar) y rendimiento.");
+    A.push("7. Un veredicto: APTO PARA DEMO / APTO CON CAMBIOS / NO USAR, con la lista numerada de cambios obligatorios.");
+    A.push("");A.push("Estrategia que debía implementar:");
+    A.push((v("desc")||"(describe aquí la estrategia)")+(v("inds")?" Indicadores: "+v("inds")+".":""));
+    A.push("");A.push("Sé crítico y específico, cita la línea o función de cada hallazgo, y no des por bueno nada que no puedas comprobar leyendo el código.");
+    A.push("");A.push("CÓDIGO:");A.push("[pega aquí el código]");
+    $("p2").textContent=A.join("\n");
+  }
+  function copy(id,btn){
+    var t=$(id).textContent,old=btn.textContent;
+    var done=function(){btn.textContent="Copiado";setTimeout(function(){btn.textContent=old},1500)};
+    var fb=function(){var r=document.createRange();r.selectNodeContents($(id));var s=getSelection();s.removeAllRanges();s.addRange(r);btn.textContent="Selecciónalo y copia";setTimeout(function(){btn.textContent=old},2500)};
+    try{navigator.clipboard.writeText(t).then(done,fb)}catch(e){fb()}
+  }
+  $("c1").onclick=function(){copy("p1",$("c1"))};
+  $("c2").onclick=function(){copy("p2",$("c2"))};
+  $("tEA").onclick=function(){setType(true)};$("tInd").onclick=function(){setType(false)};
+  $("ejemplo").onclick=function(){
+    setType(true);
+    $("plat").selectedIndex=0;$("sym").value="GOLD (XAUUSD)";$("tf").value="M5";$("stype").selectedIndex=0;
+    $("inds").value="Estocástico 14,3,3; EMA 200; EMA 20; ATR 14";
+    $("desc").value="Compra: el cierre está sobre la EMA 200 y el estocástico cruza hacia arriba el nivel 20. Venta: el cierre está bajo la EMA 200 y el estocástico cruza hacia abajo el nivel 80. Sale si el cierre cruza la EMA 20 en contra o por tiempo.";
+    $("entry").selectedIndex=0;$("sl").selectedIndex=0;$("size").selectedIndex=1;$("sizeVal").value="0.01";$("acct").value="100";$("maxpos").value=2;
+    $("tp").value="Breakeven a 1R. Después de 1.5R sin take profit fijo: asegurar 1R y trailing por ATR para dejar correr la ganancia.";
+    $("filt").value="Operar 24 horas; solo operaciones en la misma dirección mientras haya 2 abiertas";
+    build();
+  };
+  document.addEventListener("input",build);document.addEventListener("change",build);
+  build();
+})();
+</script>
+
+</body>
+</html>
